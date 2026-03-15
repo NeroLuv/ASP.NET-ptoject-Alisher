@@ -1,0 +1,26 @@
+Block 3 — Integration Pattern for NotificationService
+======================================================
+
+When a task is completed (OnTaskCompleted event fires), we need to notify
+a NotificationService that sends an email.
+
+Recommended approach: ASYNCHRONOUS integration via a message broker.
+
+Why asynchronous?
+- The Task Service should not wait for the email to be sent before returning
+  a response to the client. Email delivery can be slow or fail.
+- Decoupling: if the NotificationService is down, the Task Service continues
+  to work. Messages are queued and processed when the service recovers.
+- Scalability: multiple consumers can process notifications independently.
+
+Technology choice: RabbitMQ
+- When CompleteTask() is called, publish a message (e.g., TaskCompletedEvent)
+  to a RabbitMQ exchange.
+- The NotificationService subscribes to that queue, receives the event,
+  and sends the email via SMTP or a provider like SendGrid.
+
+Alternative: if strict delivery guarantees are needed across services,
+Amazon SQS or Azure Service Bus are solid choices.
+
+Synchronous (HTTP/REST) would only make sense if the caller needs immediate
+confirmation that the email was sent — which is rarely required here.
